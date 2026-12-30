@@ -13,6 +13,8 @@
   
 - Customization (changing of cover's and text's by file, browser or handwriting, and changing of wallpapers from home library and playlists, else widget)
 
+<img width="896" height="539" alt="fornewproject-another" src="https://github.com/user-attachments/assets/d1ae540e-49fc-4bf5-8e48-01c5a186f95c" />
+
 
 ## LINK TO TERMUSIC
 
