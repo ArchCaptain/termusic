@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Termusic</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+<style>
+@import url('https://fonts.cdnfonts.com/css/champagne-limousines');
+@import url('https://fonts.cdnfonts.com/css/blackout-midnight');
+:root {
+  --bg: #0d1117; --panel: #161b22; --border: #30363d; --accent: #58a6ff;
+  --green: #7ee787; --pink: #ff79c6; --text: #c9d1d9; --muted: #8b949e;
+  --border-width: 1px; --font-family: 'Terminus', 'Terminus TTF', monospace, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-family); height: 100vh; overflow: hidden; }
+button, input, textarea, select { font-family: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+#topHandle { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 64px; height: 18px; background: var(--panel); border: var(--border-width) solid var(--border); border-top: none; border-radius: 0 0 10px 10px; color: var(--accent); text-align: center; font-size: 12px; line-height: 18px; cursor: pointer; z-index: 700; user-select: none; }
+#topDrawer { position: fixed; top: 0; left: 0; right: 0; transform: translateY(-100%); transition: transform .25s ease; background: var(--panel); border-bottom: var(--border-width) solid var(--border); padding: 34px 20px 20px; text-align: center; z-index: 650; }
+#topDrawer.open { transform: translateY(0); }
+#topDrawer h1 { color: var(--accent); margin-bottom: 12px; font-size: 26px; }
+#topDrawer button { background: transparent; border: var(--border-width) solid var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 8px; }
+
+.overlay { position: fixed; inset: 0; background: rgba(13,17,23,0.97); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.welcome-step { text-align: center; padding: 20px; }
+.welcome-step h1 { font-size: 32px; color: var(--green); margin-bottom: 16px; }
+.welcome-step h2 { font-size: 24px; color: var(--accent); margin-bottom: 16px; }
+.welcome-step p { color: var(--muted); margin-bottom: 24px; }
+.arrow-btn, .neon-btn { background: transparent; border: 2px solid var(--accent); color: var(--accent); padding: 8px 20px; font-size: 16px; border-radius: 8px; transition: 0.2s; }
+.arrow-btn:hover, .neon-btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 15px var(--accent); }
+
+.app { display: flex; flex-direction: column; height: 100vh; padding-top: 20px; background-size: cover; background-position: center; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: var(--border-width) solid var(--border); gap: 8px; flex-wrap: wrap; }
+.mode-tabs, .tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mode-tabs button, .tabs button { background: transparent; border: var(--border-width) solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; }
+.mode-tabs button.active, .tabs button.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.header-actions { display: flex; gap: 6px; align-items: center; }
+.header-actions input { background: var(--bg); border: var(--border-width) solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; width: 130px; }
+.header-actions button { background: transparent; border: var(--border-width) solid var(--border); color: var(--text); padding: 6px 9px; border-radius: 6px; font-size: 15px; }
+main { flex: 1; overflow-y: auto; padding: 14px; position: relative; }
+
+.track-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: var(--border-width) solid var(--border); cursor: pointer; border-radius: 4px; }
+.track-item:hover { background: rgba(88,166,255,0.08); }
+.track-item.move-picked, .playlist-card.move-picked { outline: 2px dashed var(--green); outline-offset: -2px; }
+.track-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.track-title { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-artist { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-duration { color: var(--muted); font-size: 12px; }
+.track-menu-btn, .remove-from-playlist { background: none; border: none; color: var(--pink); font-size: 17px; padding: 0 5px; }
+.love-btn { background: none; border: none; font-size: 16px; padding: 0 4px; }
+
+.playlists-grid { display: flex; flex-direction: column; gap: 8px; }
+.playlist-card { width: 100%; min-height: 78px; border: var(--border-width) solid var(--border); border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; background: rgba(255,255,255,0.03); position: relative; overflow: hidden; }
+.playlist-card:hover { border-color: var(--accent); }
+.pl-thumb { width: 60px; height: 60px; border-radius: 8px; background: linear-gradient(135deg, #1f6feb, #7ee787); background-size: cover; background-position: center; flex-shrink: 0; }
+.pl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pl-name { color: var(--text); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-desc { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-customize-btn { background: rgba(0,0,0,0.35); border: none; color: var(--accent); font-size: 16px; border-radius: 4px; padding: 4px 7px; flex-shrink: 0; }
+.playlist-detail-header { margin-bottom: 14px; }
+.playlist-detail-header button { background: transparent; border: var(--border-width) solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; margin-right: 6px; }
+
+.author-item { padding: 9px; border-bottom: var(--border-width) solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.author-item:hover { background: rgba(88,166,255,0.08); }
+.author-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#58a6ff,#ff79c6); background-size: cover; background-position: center; flex-shrink: 0; }
+
+.online-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.online-search { background: var(--bg); border: var(--border-width) solid var(--accent); color: var(--text); padding: 7px 10px; border-radius: 8px; width: 220px; }
+.online-section-title { color: var(--accent); margin: 14px 0 8px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.horizontal-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.comm-card { min-width: 150px; max-width: 150px; background: var(--panel); border: var(--border-width) solid var(--border); border-radius: 10px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.comm-card:hover { border-color: var(--accent); }
+.comm-cover { width: 100%; height: 100px; border-radius: 6px; background: linear-gradient(135deg,#1f6feb,#7ee787); background-size: cover; background-position: center; }
+.comm-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comm-meta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plus-fab { position: fixed; right: 18px; bottom: 76px; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--bg); border: none; font-size: 26px; line-height: 46px; text-align: center; z-index: 150; box-shadow: 0 0 15px var(--accent); }
+
+.mini-player { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: var(--panel); border-top: var(--border-width) solid var(--border); display: flex; align-items: center; padding: 0 12px; gap: 10px; z-index: 50; cursor: pointer; }
+.mini-cover { width: 42px; height: 42px; border-radius: 6px; background-size: cover; background-position: center; flex-shrink: 0; background: linear-gradient(135deg, #1f6feb, #7ee787); }
+.mini-info { flex: 1; overflow: hidden; }
+.mini-info div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-controls { display: flex; gap: 4px; }
+.mini-controls button { background: none; border: none; color: var(--text); font-size: 16px; }
+.mini-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--border); }
+.mini-progress div { height: 100%; background: var(--accent); width: 0%; }
+
+.full-player { position: fixed; inset: 0; background: rgba(13,17,23,0.98); z-index: 200; display: flex; align-items: center; justify-content: center; overflow-y: auto; }
+.full-player-content { text-align: center; max-width: 400px; width: 92%; padding: 20px; position: relative; }
+.close-btn { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--text); font-size: 20px; }
+.full-cover { width: 200px; height: 200px; margin: 0 auto 14px; border-radius: 12px; background-size: cover; background-position: center; background: linear-gradient(135deg, #1f6feb, #7ee787); }
+.full-progress { height: 6px; background: var(--border); border-radius: 3px; margin: 14px 0; cursor: pointer; }
+.full-progress div { height: 100%; background: var(--accent); border-radius: 3px; width: 0%; }
+.full-controls { display: flex; justify-content: center; gap: 16px; margin-bottom: 12px; }
+.full-controls button { background: none; border: none; color: var(--text); font-size: 24px; }
+.full-actions { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.full-actions button { background: transparent; border: var(--border-width) solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; }
+.lyrics { white-space: pre-wrap; color: var(--muted); font-size: 14px; max-height: 150px; overflow-y: auto; text-align: left; }
+
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: flex; align-items: center; justify-content: center; }
+.modal-content { background: var(--panel); border: var(--border-width) solid var(--border); border-radius: 10px; padding: 18px; max-width: 520px; width: 94%; max-height: 86vh; overflow-y: auto; position: relative; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.modal-header h3 { color: var(--accent); margin: 0; }
+.modal-close { background: none; border: none; color: var(--pink); font-size: 20px; }
+.modal-content label { display: block; margin: 8px 0 4px; color: var(--muted); }
+.modal-content input[type="text"], .modal-content input[type="email"], .modal-content textarea { width: 100%; background: var(--bg); border: var(--border-width) solid var(--border); color: var(--text); padding: 8px; border-radius: 6px; }
+.modal-list { max-height: 200px; overflow-y: auto; margin: 8px 0; }
+.modal-track { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: var(--border-width) solid var(--border); gap: 8px; }
+.add-to-pl { background: var(--accent); border: none; color: var(--bg); padding: 3px 9px; border-radius: 4px; }
+.sort-options, .menu-actions { display: flex; flex-direction: column; gap: 8px; }
+.sort-opt, .menu-actions button { background: transparent; border: var(--border-width) solid var(--border); color: var(--text); padding: 8px; border-radius: 6px; text-align: left; }
+.sort-opt.active { border-color: var(--accent); color: var(--accent); }
+.menu-actions button.danger { border-color: var(--pink); color: var(--pink); }
+.cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.cover-grid img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); }
+.cover-grid img:hover { border-color: var(--accent); }
+.move-banner { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: var(--panel); border: var(--border-width) solid var(--green); color: var(--green); padding: 6px 12px; border-radius: 8px; z-index: 250; font-size: 13px; }
+
+#floatWidget { position: fixed; width: 320px; background: var(--panel); border: var(--border-width) solid var(--accent); border-radius: 10px; z-index: 400; box-shadow: 0 4px 20px rgba(0,0,0,0.6); user-select: none; overflow: hidden; }
+#widgetHeader { background: rgba(88,166,255,0.15); padding: 5px 8px; cursor: move; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--accent); }
+#widgetBody { display: flex; align-items: center; gap: 8px; padding: 8px; }
+#widgetCover { width: 44px; height: 44px; border-radius: 6px; background: linear-gradient(135deg,#1f6feb,#7ee787); background-size: cover; background-position: center; flex-shrink: 0; }
+#widgetInfo { flex: 1; min-width: 0; }
+#widgetTitle { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#widgetArtist { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#widgetControls { display: flex; gap: 4px; }
+#widgetControls button { background: none; border: none; color: var(--text); font-size: 15px; }
+#widgetSeek { width: 100%; accent-color: var(--accent); height: 4px; }
+.email-sim { background: #1f6feb22; border: 1px dashed var(--accent); color: var(--green); padding: 8px; border-radius: 6px; margin: 8px 0; font-size: 13px; }
+
+.profile-header { display:flex; align-items:center; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+.profile-avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#58a6ff,#ff79c6); background-size:cover; background-position:center; flex-shrink:0; }
+.profile-info { flex:1; min-width:180px; }
+.profile-name { font-size:20px; color:var(--accent); }
+.profile-bio { color:var(--muted); font-size:13px; margin-top:4px; white-space:pre-wrap; }
+.profile-stats { color:var(--green); font-size:13px; margin-top:4px; }
+.artist-link { color:var(--accent); cursor:pointer; text-decoration:underline dotted; }
+.artist-link:hover { color:var(--green); }
+</style>
+</head>
+<body>
+<div id="topHandle">==</div>
+<div id="topDrawer">
+  <h1>Termusic</h1>
+  <button id="drawerCustomization">Customization</button>
+</div>
+
+<div id="welcomeOverlay" class="overlay">
+  <div id="welcomeStep1" class="welcome-step hidden">
+    <h1>Welcome!</h1><p>Let's start our music-party!</p>
+    <button id="welcomeNext1" class="arrow-btn">-></button>
+  </div>
+  <div id="welcomeStep2" class="welcome-step hidden">
+    <h2>Can you give your music for us?</h2><p>Choose audio files from your device.</p>
+    <button id="chooseMusicBtn" class="neon-btn">Choose music</button>
+  </div>
+  <div id="welcomeStep3" class="welcome-step hidden">
+    <h1>Welcome to your party!</h1>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <header>
+    <div class="mode-tabs">
+      <button id="modeHome" class="active">🏠 Home</button>
+      <button id="modeOnline">🌐 Online</button>
+      <button id="modeAccount" class="hidden">👤 Account</button>
+    </div>
+    <div class="tabs" id="homeTabs">
+      <button data-tab="playlists">Playlists</button>
+      <button data-tab="all" class="active">All music</button>
+      <button data-tab="authors">Authors</button>
+    </div>
+    <div class="header-actions">
+      <input id="searchInput" placeholder="Search...">
+      <button id="addMoreMusic" title="Add music">+</button>
+      <button id="menuBtn" title="Sort">:</button>
+    </div>
+  </header>
+  <main id="content"></main>
+
+  <div id="miniPlayer" class="mini-player hidden">
+    <div class="mini-cover" id="miniCover"></div>
+    <div class="mini-info"><div id="miniTitle">No track</div><div id="miniArtist"></div></div>
+    <div class="mini-controls">
+      <button id="miniPrev">⏮</button><button id="miniPlay">▶</button><button id="miniNext">⏭</button>
+    </div>
+    <div class="mini-progress"><div id="miniProgressBar"></div></div>
+  </div>
+
+  <div id="fullPlayer" class="full-player hidden">
+    <div class="full-player-content">
+      <button id="closeFullPlayer" class="close-btn">✕</button>
+      <div id="fullCover" class="full-cover"></div>
+      <h2 id="fullTitle"></h2>
+      <p id="fullArtist"></p>
+      <div class="full-progress" id="fullProgress"><div id="fullProgressBar"></div></div>
+      <div class="full-controls">
+        <button id="fullPrev">⏮</button><button id="fullPlay">▶</button><button id="fullNext">⏭</button>
+      </div>
+      <div class="full-actions">
+        <button id="setCoverBtn">Change cover</button>
+        <button id="setLyricsBtn">Set lyrics</button>
+      </div>
+      <div id="fullLyrics" class="lyrics"></div>
+    </div>
+  </div>
+  <audio id="audio"></audio>
+</div>
+
+<div id="floatWidget" class="hidden">
+  <div id="widgetHeader"><span>Termusic</span><span>⠿</span></div>
+  <div id="widgetBody">
+    <div id="widgetCover"></div>
+    <div id="widgetInfo">
+      <div id="widgetTitle">No track</div>
+      <div id="widgetArtist"></div>
+    </div>
+    <div id="widgetControls">
+      <button id="widgetPrev">⏮</button>
+      <button id="widgetPlay">▶</button>
+      <button id="widgetNext">⏭</button>
+    </div>
+  </div>
+  <div style="padding: 0 8px 6px;">
+    <input type="range" id="widgetSeek" min="0" max="100" value="0">
+  </div>
+</div>
+
+<div id="moveBanner" class="move-banner hidden"></div>
+<div id="modal" class="modal hidden"><div class="modal-content" id="modalContent"></div></div>
+
+<input type="file" id="fileInput" multiple accept="audio/*" hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
+<input type="file" id="lyricsFileInput" accept=".txt,text/plain" hidden>
+<input type="file" id="uploadFileInput" accept="audio/*" hidden>
+<input type="file" id="accPicInput" accept="image/*" hidden>
+
+<script>
+const DB_NAME = 'ArchMusicDB';
+let db;
+let tracks = [], playlists = [], communityTracks = [];
+let state = {
+  appMode: 'home', tab: 'all', onlineTab: 'anything',
+  sort: { all: 'az', playlists: 'az', authors: 'az' },
+  filter: '', queue: [], currentIndex: -1, currentTrack: null,
+  currentPlaylistId: null, currentAuthor: null,
+  viewedAuthor: null, authorReturn: null,
+  shuffle: false, repeat: false, userAccount: null
+};
+let currentObjectURL = null, welcomeMode = false;
+let moveItem = null, clickTimer = null;
+let coverTarget = null;
+let uploadFile = null;
+let accStep = 0, accEmail = '', accCode = '', accTempPic = null;
+let globalWallpaper = null;
+let custState = null;
+let widgetVisible = false, widgetPos = { x: 20, y: 80 };
+let dragState = null;
+let userLoved = [];
+
+const $ = id => document.getElementById(id);
+const content = $('content'), audio = $('audio');
+
+/* ---------- IndexedDB ---------- */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 3);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('tracks')) d.createObjectStore('tracks', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('playlists')) d.createObjectStore('playlists', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('communityTracks')) d.createObjectStore('communityTracks', { keyPath: 'id' });
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbGetAll(store) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+function dbPut(store, val) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(val);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+function dbDelete(store, key) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* ---------- utils ---------- */
+function formatTime(sec) {
+  if (!sec || isNaN(sec)) return '0:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+function parseFileName(name) {
+  const base = name.replace(/\.[^.]+$/, '');
+  const parts = base.split(' - ');
+  if (parts.length >= 2) return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };
+  return { artist: 'Unknown', title: base.trim() };
+}
+function getDuration(file) {
+  return new Promise(resolve => {
+    const a = new Audio(), url = URL.createObjectURL(file);
+    a.src = url;
+    a.addEventListener('loadedmetadata', () => { URL.revokeObjectURL(url); resolve(a.duration); });
+    a.addEventListener('error', () => { URL.revokeObjectURL(url); resolve(0); });
+  });
+}
+function fileToDataURL(file, maxSize) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > maxSize || h > maxSize) { const r = Math.min(maxSize / w, maxSize / h); w = Math.round(w * r); h = Math.round(h * r); }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+    img.src = url;
+  });
+}
+function urlToDataURL(url, maxSize = 400) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxSize || h > maxSize) { const r = Math.min(maxSize / w, maxSize / h); w = Math.round(w * r); h = Math.round(h * r); }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      } catch (e) { resolve(url); }
+    };
+    img.onerror = () => resolve(url);
+    img.src = url;
+  });
+}
+function getTrackById(id) {
+  return tracks.find(t => t.id === id) || communityTracks.find(t => t.id === id);
+}
+
+/* ---------- seed community ---------- */
+function seedCommunityIfNeeded() {}
+
+const DEMO_COMM_TRACKS = [];
+
+/* ---------- theme / font ---------- */
+const FONT_MAP = {
+  terminus: "'Terminus', 'Terminus TTF', monospace",
+  sans: "sans-serif",
+  roboto: "'Roboto', sans-serif",
+  blackout: "'Blackout Midnight', 'Impact', fantasy",
+  champagne: "'Champagne & Limousines', cursive"
+};
+function applyTheme() {
+  const theme = JSON.parse(localStorage.getItem('archTermusicTheme') || '{}');
+  const root = document.documentElement.style;
+  if (theme.bg) root.setProperty('--bg', theme.bg);
+  if (theme.panel) root.setProperty('--panel', theme.panel);
+  if (theme.border) root.setProperty('--border', theme.border);
+  if (theme.accent) root.setProperty('--accent', theme.accent);
+  if (theme.textColor) root.setProperty('--text', theme.textColor);
+  if (theme.borderWidth !== undefined) root.setProperty('--border-width', theme.borderWidth + 'px');
+  if (theme.font && FONT_MAP[theme.font]) {
+    root.setProperty('--font-family', FONT_MAP[theme.font]);
+  }
+  if (theme.widgetVisible) {
+    widgetVisible = true;
+    $('floatWidget').classList.remove('hidden');
+    updateWidgetUI();
+  }
+  globalWallpaper = theme.wallpaper || null;
+  if (state.appMode === 'home' && state.tab === 'playlists' && state.currentPlaylistId) {
+    const pl = playlists.find(p => p.id === state.currentPlaylistId);
+    setWallpaper(pl ? pl.wallpaper : null);
+  } else {
+    setWallpaper(null);
+  }
+}
+function setWallpaper(dataUrl) {
+  const wp = dataUrl || globalWallpaper;
+  $('app').style.backgroundImage = wp ? `linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.75)), url(${wp})` : '';
+  $('app').style.backgroundSize = 'cover';
+  $('app').style.backgroundPosition = 'center';
+}
+
+/* ---------- loves / favorites ---------- */
+function saveLoved() { localStorage.setItem('archUserLoved', JSON.stringify(userLoved)); }
+function isLoved(id) { return userLoved.includes(id); }
+async function toggleLove(id, e) {
+  if (e) e.stopPropagation();
+  const idx = userLoved.indexOf(id);
+  if (idx === -1) userLoved.push(id); else userLoved.splice(idx, 1);
+  saveLoved();
+  let fav = playlists.find(p => p.name.toLowerCase() === 'favorite');
+  if (!fav) {
+    fav = { id: 'favorite_pl', name: 'Favorite', description: 'Loved songs', picture: null, wallpaper: null, trackIds: [], dateAdded: Date.now() };
+    playlists.push(fav);
+  }
+  if (userLoved.includes(id)) {
+    if (!fav.trackIds.includes(id)) fav.trackIds.push(id);
+  } else {
+    fav.trackIds = fav.trackIds.filter(x => x !== id);
+  }
+  await dbPut('playlists', fav);
+  if (state.appMode === 'online') renderOnline(); else render();
+}
+
+/* ---------- order / sort ---------- */
+function getManualIds(type, items) {
+  const key = type === 'all' ? 'archTrackOrder' : 'archPlaylistOrder';
+  let ids = JSON.parse(localStorage.getItem(key) || '[]');
+  const exist = items.map(x => x.id);
+  let changed = false;
+  exist.forEach(id => { if (!ids.includes(id)) { ids.push(id); changed = true; } });
+  ids = ids.filter(id => exist.includes(id));
+  if (changed) localStorage.setItem(key, JSON.stringify(ids));
+  return ids;
+}
+function sortItems(type, items) {
+  const mode = type === 'all' ? state.sort.all : type === 'playlists' ? state.sort.playlists : state.sort.authors;
+  const arr = [...items];
+  const byName = (a, b) => (a.name || a.title || '').localeCompare(b.name || b.title || '');
+  if (mode === 'az') arr.sort(byName);
+  else if (mode === 'za') arr.sort((a, b) => byName(b, a));
+  else if (mode === 'dateNew') arr.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
+  else if (mode === 'dateOld') arr.sort((a, b) => (a.dateAdded || 0) - (b.dateAdded || 0));
+  else if (mode === 'durAsc') arr.sort((a, b) => (a.duration || 0) - (b.duration || 0));
+  else if (mode === 'durDesc') arr.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+  else if (mode === 'manual') {
+    const ids = getManualIds(type, arr);
+    arr.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  }
+  return arr;
+}
+function saveSort() { localStorage.setItem('archTermusicSort', JSON.stringify(state.sort)); }
+
+/* ---------- move / reorder ---------- */
+function setSortForType(type, val) {
+  if (type === 'all') state.sort.all = val;
+  else if (type === 'playlists') state.sort.playlists = val;
+  saveSort();
+}
+function reorder(type, dragId, targetId) {
+  if (dragId === targetId) return;
+  const items = type === 'all' ? tracks : playlists;
+  let ids = getManualIds(type, items);
+  const di = ids.indexOf(dragId);
+  if (di === -1) return;
+  ids.splice(di, 1);
+  const ti = ids.indexOf(targetId);
+  if (ti === -1) ids.push(dragId); else ids.splice(ti, 0, dragId);
+  localStorage.setItem(type === 'all' ? 'archTrackOrder' : 'archPlaylistOrder', JSON.stringify(ids));
+  setSortForType(type, 'manual');
+  moveItem = null;
+  render();
+}
+function reorderPlaylistTracks(plId, dragId, targetId) {
+  const pl = playlists.find(p => p.id === plId);
+  if (!pl || dragId === targetId) return;
+  const di = pl.trackIds.indexOf(dragId);
+  if (di === -1) return;
+  pl.trackIds.splice(di, 1);
+  const ti = pl.trackIds.indexOf(targetId);
+  if (ti === -1) pl.trackIds.push(dragId); else pl.trackIds.splice(ti, 0, dragId);
+  dbPut('playlists', pl);
+  moveItem = null;
+  render();
+}
+function toggleMovePick(type, id) {
+  if (moveItem && moveItem.type === type) {
+    if (moveItem.id === id) moveItem = null;
+    else if (type === 'playlistTrack') reorderPlaylistTracks(state.currentPlaylistId, moveItem.id, id);
+    else reorder(type, moveItem.id, id);
+  } else {
+    moveItem = { type, id };
+  }
+  render();
+}
+function updateMoveBanner() {
+  const b = $('moveBanner');
+  if (!moveItem) { b.classList.add('hidden'); return; }
+  let label = '';
+  if (moveItem.type === 'all') { const t = tracks.find(x => x.id === moveItem.id); label = t ? t.title : ''; }
+  else if (moveItem.type === 'playlists') { const p = playlists.find(x => x.id === moveItem.id); label = p ? p.name : ''; }
+  else if (moveItem.type === 'playlistTrack') { const t = getTrackById(moveItem.id); label = t ? t.title : ''; }
+  b.textContent = `Перемещение: ${label} — кликни по месту назначения (Esc — отмена)`;
+  b.classList.remove('hidden');
+}
+
+/* ---------- render dispatch ---------- */
+function render() {
+  $('modeHome').classList.toggle('active', state.appMode === 'home');
+  $('modeOnline').classList.toggle('active', state.appMode === 'online');
+  $('modeAccount').classList.toggle('active', state.appMode === 'account');
+  $('modeAccount').classList.toggle('hidden', !state.userAccount);
+  $('homeTabs').classList.toggle('hidden', state.appMode !== 'home');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  $('menuBtn').style.display = state.appMode === 'home' ? '' : 'none';
+  updateMoveBanner();
+  if (state.viewedAuthor) { renderAuthorProfile(); return; }
+  if (state.appMode === 'account') { renderAccount(); return; }
+  if (state.appMode === 'online') { renderOnline(); return; }
+  if (state.tab === 'all') renderAllMusic();
+  else if (state.tab === 'playlists') renderPlaylists();
+  else if (state.tab === 'authors') renderAuthors();
+}
+
+function trackHTML(t, opts = {}) {
+  const picked = moveItem && moveItem.type === (opts.playlistTrack ? 'playlistTrack' : 'all') && moveItem.id === t.id;
+  const loved = isLoved(t.id);
+  return `<div class="track-item ${picked ? 'move-picked' : ''}" data-id="${t.id}">
+    <div class="track-info"><span class="track-title">${t.title}</span><span class="track-artist"><span class="artist-link" data-author="${t.artist}">${t.artist}</span></span></div>
+    <span class="track-duration">${formatTime(t.duration)}</span>
+    <button class="love-btn" data-id="${t.id}">${loved ? '❤️' : '🤍'}</button>
+    ${opts.removeFromPlaylist ? `<button class="remove-from-playlist" data-id="${t.id}">×</button>` : ''}
+    <button class="track-menu-btn" data-id="${t.id}">:</button>
+  </div>`;
+}
+
+function renderAllMusic() {
+  let list = tracks.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(state.filter.toLowerCase()));
+  list = sortItems('all', list);
+  state.queue = list;
+  content.innerHTML = list.length ? list.map(t => trackHTML(t)).join('') : '<p>No tracks. Click + to add music.</p>';
+  bindTrackClicks();
+}
+
+function renderPlaylists() {
+  if (state.currentPlaylistId) { renderPlaylistDetail(state.currentPlaylistId); return; }
+  setWallpaper(null);
+  let list = sortItems('playlists', [...playlists]);
+  content.innerHTML = `<div style="margin-bottom:10px"><button id="newPlaylistBtn" class="neon-btn">+ Create playlist</button></div>
+    <div class="playlists-grid">${list.map(p => {
+      const picked = moveItem && moveItem.type === 'playlists' && moveItem.id === p.id;
+      return `<div class="playlist-card ${picked ? 'move-picked' : ''}" data-id="${p.id}">
+        <button class="pl-customize-btn" data-id="${p.id}">:</button>
+        <div class="pl-thumb" style="${p.picture ? `background-image:url(${p.picture})` : ''}"></div>
+        <div class="pl-text"><span class="pl-name">${p.name}</span><span class="pl-desc">${p.description || ''}</span></div>
+      </div>`;
+    }).join('')}</div>`;
+  $('newPlaylistBtn').onclick = openCreatePlaylistModal;
+  content.querySelectorAll('.playlist-card').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('.pl-customize-btn')) return;
+      if (moveItem && moveItem.type === 'playlists') { reorder('playlists', moveItem.id, card.dataset.id); return; }
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { state.currentPlaylistId = card.dataset.id; render(); }, 230);
+    });
+    card.addEventListener('dblclick', e => {
+      if (e.target.closest('.pl-customize-btn')) return;
+      clearTimeout(clickTimer);
+      toggleMovePick('playlists', card.dataset.id);
+    });
+  });
+  content.querySelectorAll('.pl-customize-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const pl = playlists.find(p => p.id === btn.dataset.id);
+      openCustomizePlaylistModal(pl);
+    });
+  });
+}
+
+function renderPlaylistDetail(plId) {
+  const pl = playlists.find(p => p.id === plId);
+  if (!pl) { state.currentPlaylistId = null; renderPlaylists(); return; }
+  let list = pl.trackIds.map(id => getTrackById(id)).filter(Boolean);
+  list = list.filter(t => (t.title + ' ' + t.artist).toLowerCase().includes(state.filter.toLowerCase()));
+  if (state.sort.all !== 'manual') list = sortItems('all', list);
+  state.queue = list;
+  setWallpaper(pl.wallpaper);
+  content.innerHTML = `<div class="playlist-detail-header">
+      <button id="backFromPlaylist">← Back</button>
+      <button id="customizePlaylistDetail">Customize</button>
+      <h2 style="display:inline">${pl.name}</h2>
+      <p style="color:var(--muted)">${pl.description || ''}</p>
+      <button id="addTrackBtn" class="neon-btn" style="margin-top:8px">+ Add track</button>
+    </div>
+    ${list.length ? list.map(t => trackHTML(t, { removeFromPlaylist: true, playlistTrack: true })).join('') : '<p>Empty playlist</p>'}`;
+  $('backFromPlaylist').onclick = () => { state.currentPlaylistId = null; setWallpaper(null); moveItem = null; render(); };
+  $('customizePlaylistDetail').onclick = () => openCustomizePlaylistModal(pl);
+  $('addTrackBtn').onclick = () => openAddTrackModal(plId);
+  content.querySelectorAll('.remove-from-playlist').forEach(btn => {
+    btn.onclick = async e => {
+      e.stopPropagation();
+      pl.trackIds = pl.trackIds.filter(id => id !== btn.dataset.id);
+      await dbPut('playlists', pl);
+      renderPlaylistDetail(plId);
+    };
+  });
+  bindTrackClicks();
+}
+
+function getAuthorImage(author) {
+  const map = JSON.parse(localStorage.getItem('archAuthorImages') || '{}');
+  return map[author] || null;
+}
+function setAuthorImage(author, dataUrl) {
+  const map = JSON.parse(localStorage.getItem('archAuthorImages') || '{}');
+  map[author] = dataUrl;
+  localStorage.setItem('archAuthorImages', JSON.stringify(map));
+}
+function getAuthorBio(author) {
+  if (state.userAccount && state.userAccount.name === author) return state.userAccount.bio || '';
+  const map = JSON.parse(localStorage.getItem('archAuthorBios') || '{}');
+  return map[author] || '';
+}
+function setAuthorBio(author, bio) {
+  const map = JSON.parse(localStorage.getItem('archAuthorBios') || '{}');
+  map[author] = bio;
+  localStorage.setItem('archAuthorBios', JSON.stringify(map));
+}
+
+function openAuthorProfile(author) {
+  if (state.userAccount && state.userAccount.name === author) {
+    state.appMode = 'account';
+    state.viewedAuthor = null;
+    state.authorReturn = null;
+    render();
+    return;
+  }
+  if (!state.viewedAuthor) {
+    state.authorReturn = { appMode: state.appMode, tab: state.tab, onlineTab: state.onlineTab };
+  }
+  state.viewedAuthor = author;
+  state.appMode = 'online';
+  render();
+}
+
+function renderAuthorProfile() {
+  const author = state.viewedAuthor;
+  const img = getAuthorImage(author);
+  const bio = getAuthorBio(author);
+  const songs = communityTracks.filter(t => t.artist === author).sort((a,b) => (b.date||0) - (a.date||0));
+  const loves = totalLovesForAuthor(author);
+  const isMe = state.userAccount && state.userAccount.name === author;
+  content.innerHTML = `<button id="backFromAuthor">← Back</button>
+    <div class="profile-header">
+      <div class="profile-avatar" style="${img ? `background-image:url(${img})` : ''}"></div>
+      <div class="profile-info">
+        <div class="profile-name">${author}</div>
+        <div class="profile-bio">${bio || 'No description'}</div>
+        <div class="profile-stats">❤️ ${loves} loves • ${songs.length} songs</div>
+      </div>
+      ${isMe ? `<button id="editMyProfileFromAuthor">Edit profile</button>` : ''}
+    </div>
+    <div class="online-section-title">Published songs</div>
+    ${songs.length ? songs.map(t => trackHTML(t)).join('') : '<p>No songs yet</p>'}`;
+  $('backFromAuthor').onclick = () => {
+    state.viewedAuthor = null;
+    if (state.authorReturn) {
+      state.appMode = state.authorReturn.appMode;
+      state.tab = state.authorReturn.tab;
+      state.onlineTab = state.authorReturn.onlineTab;
+      state.authorReturn = null;
+    }
+    render();
+  };
+  if (isMe) $('editMyProfileFromAuthor').onclick = openEditAccountModal;
+  bindTrackClicks();
+}
+
+function renderAccount() {
+  if (!state.userAccount) { state.appMode = 'home'; render(); return; }
+  const u = state.userAccount;
+  const img = u.pic || getAuthorImage(u.name);
+  const songs = communityTracks.filter(t => t.artist === u.name).sort((a,b) => (b.date||0) - (a.date||0));
+  content.innerHTML = `<div class="profile-header">
+      <div class="profile-avatar" style="${img ? `background-image:url(${img})` : ''}"></div>
+      <div class="profile-info">
+        <div class="profile-name">${u.name}</div>
+        <div class="profile-bio">${u.bio || 'No description'}</div>
+        <div class="profile-stats">${u.email}</div>
+      </div>
+      <button id="editAccountBtn">Edit</button>
+    </div>
+    <div class="online-section-title">My published songs</div>
+    ${songs.length ? songs.map(t => trackHTML(t)).join('') : '<p>No songs yet</p>'}`;
+  $('editAccountBtn').onclick = openEditAccountModal;
+  bindTrackClicks();
+}
+
+function openEditAccountModal() {
+  const u = state.userAccount;
+  if (!u) return;
+  openModal(`<div class="modal-header"><h3>Edit account</h3><button class="modal-close">✕</button></div>
+    <label>Username: <input type="text" id="accEditName" value="${u.name}"></label>
+    <label>Description: <input type="text" id="accEditBio" value="${u.bio || ''}"></label>
+    <div style="margin-top:8px">Profile picture: <button id="accEditPicBtn">+ Add</button><span id="accEditPicStatus">${u.pic ? '✔' : ''}</span></div>
+    <div class="menu-actions" style="margin-top:10px"><button id="accEditSave" class="neon-btn">Save</button></div>
+    <input type="file" id="accEditPicInput" accept="image/*" hidden>`);
+  let newPic = u.pic;
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('accEditPicBtn').onclick = () => $('accEditPicInput').click();
+  $('accEditPicInput').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    newPic = await fileToDataURL(f, 200);
+    $('accEditPicStatus').textContent = '✔';
+  };
+  $('accEditSave').onclick = async () => {
+    const oldName = u.name;
+    const newName = $('accEditName').value.trim() || u.name;
+    u.name = newName;
+    u.bio = $('accEditBio').value;
+    if (newPic) u.pic = newPic;
+    state.userAccount = u;
+    localStorage.setItem('archUserAccount', JSON.stringify(u));
+    setAuthorImage(u.name, u.pic || '');
+    if (newName !== oldName) {
+      communityTracks.forEach(t => { if (t.artist === oldName) t.artist = newName; });
+      await Promise.all(communityTracks.map(t => dbPut('communityTracks', t)));
+      if (state.viewedAuthor === oldName) state.viewedAuthor = newName;
+    }
+    closeModal();
+    render();
+  };
+}
+
+function renderAuthors() {
+  const map = {};
+  tracks.forEach(t => { (map[t.artist] = map[t.artist] || []).push(t); });
+  let authors = Object.keys(map);
+  authors.sort((a, b) => state.sort.authors === 'za' ? b.localeCompare(a) : a.localeCompare(b));
+  content.innerHTML = authors.length ? authors.map(a => {
+    const img = getAuthorImage(a);
+    return `<div class="author-item" data-author="${a}">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="author-avatar" style="${img ? `background-image:url(${img})` : ''}"></div>
+        <span>${a} (${map[a].length})</span>
+      </div>
+      <button class="author-menu-btn" data-author="${a}">:</button>
+    </div>`;
+  }).join('') : '<p>No authors</p>';
+  content.querySelectorAll('.author-item').forEach(el => {
+    el.onclick = e => {
+      if (e.target.closest('.author-menu-btn')) return;
+      openAuthorProfile(el.dataset.author);
+    };
+  });
+  content.querySelectorAll('.author-menu-btn').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      openAuthorMenu(btn.dataset.author);
+    };
+  });
+}
+
+function openAuthorMenu(author) {
+  openModal(`<div class="modal-header"><h3>${author}</h3><button class="modal-close">✕</button></div>
+    <div class="menu-actions">
+      <button id="amCover">Change picture</button>
+    </div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('amCover').onclick = () => { closeModal(); openChangeCoverModal({ type: 'author', id: author, query: author }); };
+}
+
+/* ---------- online ---------- */
+function getCommunityPlaylists() {
+  return JSON.parse(localStorage.getItem('archCommPlaylists') || '[]');
+}
+function totalLovesForAuthor(author) {
+  let sum = 0;
+  communityTracks.filter(t => t.artist === author).forEach(t => {
+    sum += (t.loves || 0) + (isLoved(t.id) ? 1 : 0);
+  });
+  return sum;
+}
+function renderOnline() {
+  if (!state.userAccount && !sessionStorage.getItem('archOnlinePromptShown')) {
+    sessionStorage.setItem('archOnlinePromptShown', '1');
+    openAccountPrompt();
+  }
+  content.innerHTML = `
+    <div class="online-bar">
+      <input class="online-search" id="onlineSearch" placeholder="Search community..." value="${state.filter}">
+      <div class="tabs">
+        <button data-otab="anything" class="${state.onlineTab==='anything'?'active':''}">Anything</button>
+        <button data-otab="songs" class="${state.onlineTab==='songs'?'active':''}">Community songs</button>
+        <button data-otab="playlists" class="${state.onlineTab==='playlists'?'active':''}">Community playlists</button>
+        <button data-otab="authors" class="${state.onlineTab==='authors'?'active':''}">Popular authors</button>
+      </div>
+    </div>
+    <div id="onlineBody"></div>
+    <button class="plus-fab" id="onlinePlus">+</button>`;
+  $('onlineSearch').oninput = e => { state.filter = e.target.value; renderOnlineBody(); };
+  content.querySelectorAll('[data-otab]').forEach(b => {
+    b.onclick = () => { state.onlineTab = b.dataset.otab; renderOnline(); };
+  });
+  $('onlinePlus').onclick = openUploadModal;
+  renderOnlineBody();
+}
+function renderOnlineBody() {
+  const body = $('onlineBody');
+  if (!body) return;
+  const f = state.filter.toLowerCase();
+  const match = (t) => !f || (t.title + ' ' + t.artist + ' ' + (t.desc||'') + ' ' + (t.category||'')).toLowerCase().includes(f);
+  const songs = communityTracks.filter(match);
+  const pls = getCommunityPlaylists().filter(p => !f || (p.name + ' ' + p.author + ' ' + p.desc).toLowerCase().includes(f));
+  if (state.onlineTab === 'anything') {
+    const authors = [...new Set(communityTracks.map(t => t.artist))].filter(a => !f || a.toLowerCase().includes(f));
+    body.innerHTML = `
+      <div class="online-section-title">Latest community songs</div>
+      <div class="horizontal-row">${songs.slice(0,8).map(commTrackCard).join('') || '<p>Nothing found</p>'}</div>
+      <div class="online-section-title">Fresh playlists</div>
+      <div class="horizontal-row">${pls.slice(0,5).map(commPlaylistCard).join('') || '<p>Nothing found</p>'}</div>
+      <div class="online-section-title">Popular authors</div>
+      <div class="horizontal-row">${authors.sort((a,b)=>totalLovesForAuthor(b)-totalLovesForAuthor(a)).slice(0,6).map(authorCard).join('') || '<p>Nothing found</p>'}</div>`;
+    bindOnlineCards();
+  } else if (state.onlineTab === 'songs') {
+    const cats = ['Classic','Rock','Electro','Pop'];
+    body.innerHTML = cats.map(cat => {
+      const list = songs.filter(t => t.category === cat);
+      return `<div class="online-section-title">${cat}</div>
+        <div class="horizontal-row">${list.map(commTrackCard).join('') || '<p>No songs in this category</p>'}</div>`;
+    }).join('');
+    bindOnlineCards();
+  } else if (state.onlineTab === 'playlists') {
+    const cats = ['Latest','Day ago','Week ago','Month ago','Year ago'];
+    body.innerHTML = cats.map(cat => {
+      const list = pls.filter(p => p.category === cat);
+      return `<div class="online-section-title">${cat}</div>
+        <div class="horizontal-row">${list.map(commPlaylistCard).join('') || '<p>No playlists</p>'}</div>`;
+    }).join('');
+    bindOnlineCards();
+  } else if (state.onlineTab === 'authors') {
+    const authors = [...new Set(communityTracks.map(t => t.artist))]
+      .filter(a => !f || a.toLowerCase().includes(f))
+      .sort((a,b) => totalLovesForAuthor(b) - totalLovesForAuthor(a));
+    body.innerHTML = `<div class="online-section-title">Popular authors by ❤️</div>
+      <div class="playlists-grid">${authors.map(authorCardFull).join('') || '<p>No authors</p>'}</div>`;
+    bindOnlineCards();
+  }
+}
+function commTrackCard(t) {
+  const loved = isLoved(t.id);
+  return `<div class="comm-card" data-ctrack="${t.id}">
+    <div class="comm-cover" style="${t.cover ? `background-image:url(${t.cover})` : ''}"></div>
+    <div class="comm-title">${t.title}</div>
+    <div class="comm-meta"><span class="artist-link" data-author="${t.artist}">${t.artist}</span> • ${t.category}</div>
+    <div class="comm-meta">❤️ ${(t.loves||0) + (loved?1:0)} <button class="love-btn" data-love="${t.id}">${loved?'❤️':'🤍'}</button></div>
+  </div>`;
+}
+function commPlaylistCard(p) {
+  return `<div class="comm-card" data-cpl="${p.id}">
+    <div class="comm-cover" style="${p.cover ? `background-image:url(${p.cover})` : ''}"></div>
+    <div class="comm-title">${p.name}</div>
+    <div class="comm-meta">by ${p.author} • ${p.category}</div>
+  </div>`;
+}
+function authorCard(a) {
+  const img = getAuthorImage(a);
+  return `<div class="comm-card" data-cauthor="${a}">
+    <div class="comm-cover" style="border-radius:50%;${img ? `background-image:url(${img})` : ''}"></div>
+    <div class="comm-title">${a}</div>
+    <div class="comm-meta">❤️ ${totalLovesForAuthor(a)}</div>
+  </div>`;
+}
+function authorCardFull(a) {
+  const img = getAuthorImage(a);
+  return `<div class="playlist-card" data-cauthor="${a}">
+    <div class="author-avatar" style="${img ? `background-image:url(${img})` : ''}"></div>
+    <div class="pl-text"><span class="pl-name">${a}</span><span class="pl-desc">❤️ ${totalLovesForAuthor(a)} loves</span></div>
+    <button class="pl-customize-btn" data-author-cover="${a}">:</button>
+  </div>`;
+}
+function bindOnlineCards() {
+  content.querySelectorAll('[data-ctrack]').forEach(el => {
+    el.onclick = e => {
+      if (e.target.closest('[data-love]')) return;
+      if (e.target.closest('.artist-link')) return;
+      const t = communityTracks.find(x => x.id === el.dataset.ctrack);
+      if (t) { state.queue = communityTracks.slice(); playTrack(t.id); }
+    };
+  });
+  content.querySelectorAll('[data-love]').forEach(btn => {
+    btn.onclick = e => toggleLove(btn.dataset.love, e);
+  });
+  content.querySelectorAll('[data-cpl]').forEach(el => {
+    el.onclick = () => {
+      const cpl = getCommunityPlaylists().find(p => p.id === el.dataset.cpl);
+      if (cpl) openCommunityPlaylistView(cpl);
+    };
+  });
+  content.querySelectorAll('[data-cauthor]').forEach(el => {
+    el.onclick = e => {
+      if (e.target.closest('[data-author-cover]')) return;
+      openAuthorProfile(el.dataset.cauthor);
+    };
+  });
+  content.querySelectorAll('[data-author-cover]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      openChangeCoverModal({ type: 'author', id: btn.dataset.authorCover, query: btn.dataset.authorCover });
+    };
+  });
+  content.querySelectorAll('.artist-link').forEach(el => {
+    if (el.dataset.boundArtist) return;
+    el.dataset.boundArtist = '1';
+    el.onclick = e => { e.stopPropagation(); openAuthorProfile(el.dataset.author); };
+  });
+}
+function openCommunityPlaylistView(cpl) {
+  const list = cpl.trackIds.map(id => communityTracks.find(t => t.id === id)).filter(Boolean);
+  state.queue = list;
+  content.innerHTML = `<button id="backOnline">← Back</button>
+    <h2 style="margin:10px 0">${cpl.name}</h2><p style="color:var(--muted)">by ${cpl.author} • ${cpl.category} — ${cpl.desc||''}</p>
+    ${list.map(t => trackHTML(t)).join('') || '<p>Empty</p>'}`;
+  $('backOnline').onclick = () => renderOnline();
+  bindTrackClicks();
+}
+function openCommunityAuthorView(author) {
+  openAuthorProfile(author);
+}
+
+/* ---------- upload song ---------- */
+function openUploadModal() {
+  uploadFile = null;
+  openModal(`<div class="modal-header"><h3>Upload song</h3><button class="modal-close">✕</button></div>
+    <div id="uploadStep1">
+      <p>Which song you want to upload?</p>
+      <button id="selectUploadSongBtn" class="neon-btn">Select the song</button>
+      <p id="uploadFileName" style="color:var(--muted);margin-top:8px"></p>
+    </div>
+    <div id="uploadStep2" class="hidden">
+      <label>Title: <input type="text" id="upTitle"></label>
+      <label>Description: <input type="text" id="upDesc"></label>
+      <label>Category:
+        <select id="upCategory" style="width:100%;padding:8px;border-radius:6px;background:var(--bg);color:var(--text);border:1px solid var(--border)">
+          <option>Classic</option><option>Rock</option><option>Electro</option><option>Pop</option>
+        </select>
+      </label>
+      <div style="text-align:right;margin-top:12px"><button id="uploadConfirmBtn" class="neon-btn">Upload</button></div>
+    </div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('selectUploadSongBtn').onclick = () => $('uploadFileInput').click();
+  $('uploadConfirmBtn').onclick = async () => {
+    if (!uploadFile) return;
+    const title = $('upTitle').value.trim() || uploadFile.name.replace(/\.[^.]+$/, '');
+    const desc = $('upDesc').value.trim();
+    const category = $('upCategory').value;
+    const id = 'up_' + Date.now() + Math.random().toString(36).slice(2,6);
+    const duration = await getDuration(uploadFile);
+    const t = {
+      id, title, artist: (state.userAccount && state.userAccount.name) || 'Guest',
+      category, desc, blob: uploadFile, url: null, duration, date: Date.now(), loves: 0, cover: null
+    };
+    await dbPut('communityTracks', t);
+    communityTracks.push(t);
+    closeModal();
+    renderOnline();
+  };
+}
+$('uploadFileInput').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  uploadFile = f;
+  $('uploadFileName').textContent = 'Selected: ' + f.name;
+  $('uploadStep1').classList.add('hidden');
+  $('uploadStep2').classList.remove('hidden');
+  $('upTitle').value = f.name.replace(/\.[^.]+$/, '');
+};
+
+/* ---------- account creation ---------- */
+function openAccountPrompt() {
+  accStep = 0; accEmail = ''; accCode = ''; accTempPic = null;
+  renderAccountModal();
+}
+function renderAccountModal() {
+  if (accStep === 0) {
+    openModal(`<div class="modal-header"><h3>Termusic Online</h3><button class="modal-close">✕</button></div>
+      <p>To use "online" on maximum, you need to create a account!</p>
+      <div class="menu-actions">
+        <button id="accCreateBtn" class="neon-btn">Create account</button>
+        <button id="accSkipBtn">Continue as guest</button>
+      </div>`);
+    document.querySelector('.modal-close').onclick = closeModal;
+    $('accSkipBtn').onclick = closeModal;
+    $('accCreateBtn').onclick = () => { accStep = 1; renderAccountModal(); };
+  } else if (accStep === 1) {
+    openModal(`<div class="modal-header"><h3>Create account</h3><button class="modal-close">✕</button></div>
+      <label>Email: <input type="email" id="accEmailInput" value="${accEmail}"></label>
+      <div style="text-align:right;margin-top:10px"><button id="accEmailNext" class="neon-btn">Continue</button></div>`);
+    document.querySelector('.modal-close').onclick = closeModal;
+    $('accEmailNext').onclick = () => {
+      const email = $('accEmailInput').value.trim();
+      if (!email || !email.includes('@')) { alert('Enter a valid email'); return; }
+      accEmail = email;
+      accCode = String(Math.floor(10000 + Math.random() * 90000));
+      accStep = 2;
+      renderAccountModal();
+    };
+  } else if (accStep === 2) {
+    openModal(`<div class="modal-header"><h3>Confirm code</h3><button class="modal-close">✕</button></div>
+      <div class="email-sim">📧 Simulated email to <b>${accEmail}</b>: your verification code is <b>${accCode}</b></div>
+      <label>Enter code: <input type="text" id="accCodeInput" maxlength="5"></label>
+      <div style="text-align:right;margin-top:10px"><button id="accCodeNext" class="neon-btn">Verify</button></div>`);
+    document.querySelector('.modal-close').onclick = closeModal;
+    $('accCodeNext').onclick = () => {
+      if ($('accCodeInput').value.trim() !== accCode) { alert('Wrong code'); return; }
+      accStep = 3; renderAccountModal();
+    };
+  } else if (accStep === 3) {
+    openModal(`<div class="modal-header"><h3>Profile</h3><button class="modal-close">✕</button></div>
+      <label>Username: <input type="text" id="accNameInput" value="${(state.userAccount && state.userAccount.name) || ''}"></label>
+      <label>Description: <input type="text" id="accBioInput" value="${(state.userAccount && state.userAccount.bio) || ''}"></label>
+      <div style="margin-top:8px">Profile picture: <button id="accPicBtn">+ Add</button><span id="accPicStatus">${accTempPic?'✔':''}</span></div>
+      <div style="text-align:right;margin-top:12px"><button id="accFinishBtn" class="neon-btn">Create account</button></div>`);
+    document.querySelector('.modal-close').onclick = closeModal;
+    $('accPicBtn').onclick = () => $('accPicInput').click();
+    $('accFinishBtn').onclick = () => {
+      const name = $('accNameInput').value.trim() || accEmail.split('@')[0];
+      const bio = $('accBioInput').value.trim();
+      state.userAccount = { email: accEmail, name, bio, pic: accTempPic };
+      localStorage.setItem('archUserAccount', JSON.stringify(state.userAccount));
+      if (accTempPic) setAuthorImage(name, accTempPic);
+      closeModal();
+      render();
+    };
+  }
+}
+$('accPicInput').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  accTempPic = await fileToDataURL(f, 200);
+  $('accPicStatus').textContent = '✔';
+};
+
+/* ---------- change cover (file / browser) ---------- */
+function openChangeCoverModal(target) {
+  coverTarget = target;
+  const q = target.query || '';
+  openModal(`<div class="modal-header"><h3>Change cover by...</h3><button class="modal-close">✕</button></div>
+    <div class="menu-actions">
+      <button id="ccFileBtn">File</button>
+      <button id="ccBrowserBtn">Browser</button>
+    </div>
+    <div id="ccBrowserArea" class="hidden">
+      <label>Search image:</label>
+      <input type="text" id="ccSearchInput" value="cover for ${q}">
+      <button id="ccSearchBtn" class="neon-btn" style="margin-top:8px">Search</button>
+      <div id="ccResults" class="cover-grid"></div>
+      <p style="color:var(--muted);font-size:12px;margin-top:6px">Double-click an image to set it as cover</p>
+    </div>`);
+  document.querySelector('.modal-close').onclick = () => { coverTarget = null; closeModal(); };
+  $('ccFileBtn').onclick = () => $('coverInput').click();
+  $('ccBrowserBtn').onclick = () => {
+    $('ccBrowserArea').classList.remove('hidden');
+    searchCoverImages($('ccSearchInput').value);
+  };
+  $('ccSearchBtn').onclick = () => searchCoverImages($('ccSearchInput').value);
+}
+async function searchCoverImages(query) {
+  const resBox = $('ccResults');
+  resBox.innerHTML = '<p>Searching...</p>';
+  let imgs = [];
+  try {
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json&origin=*`;
+    const r = await fetch(url);
+    const data = await r.json();
+    const pages = (data.query && data.query.pages) || {};
+    imgs = Object.values(pages).map(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl).filter(Boolean);
+  } catch (e) {}
+  if (!imgs.length) {
+    imgs = Array.from({ length: 9 }, (_, i) => `https://picsum.photos/seed/${encodeURIComponent(query + i)}/300/300`);
+  }
+  resBox.innerHTML = imgs.map(u => `<img src="${u}" data-url="${u}">`).join('');
+  resBox.querySelectorAll('img').forEach(img => {
+    img.ondblclick = async () => {
+      const dataUrl = await urlToDataURL(img.dataset.url, 400);
+      await applyCover(dataUrl);
+    };
+  });
+}
+async function applyCover(dataUrl) {
+  if (!coverTarget) return;
+  if (coverTarget.type === 'track' || coverTarget.type === 'communityTrack') {
+    const t = getTrackById(coverTarget.id);
+    if (t) {
+      t.cover = dataUrl;
+      if (coverTarget.type === 'track') await dbPut('tracks', t);
+      else await dbPut('communityTracks', t);
+      if (state.currentTrack && state.currentTrack.id === t.id) updatePlayerUI(t);
+    }
+  } else if (coverTarget.type === 'playlist') {
+    const pl = playlists.find(p => p.id === coverTarget.id);
+    if (pl) { pl.picture = dataUrl; await dbPut('playlists', pl); }
+  } else if (coverTarget.type === 'author') {
+    setAuthorImage(coverTarget.id, dataUrl);
+  }
+  coverTarget = null;
+  closeModal();
+  render();
+}
+$('coverInput').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const dataUrl = await fileToDataURL(f, 400);
+  await applyCover(dataUrl);
+  e.target.value = '';
+};
+
+/* ---------- modals ---------- */
+function openModal(html) { $('modalContent').innerHTML = html; $('modal').classList.remove('hidden'); }
+function closeModal() { $('modal').classList.add('hidden'); }
+
+function openCreatePlaylistModal() {
+  openModal(`<div class="modal-header"><h3>Create a new playlist</h3><button class="modal-close">✕</button></div>
+    <label>Name: <input id="newPlName" type="text"></label>
+    <button id="createPlBtn" class="neon-btn">Add</button>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('createPlBtn').onclick = async () => {
+    const name = $('newPlName').value.trim();
+    if (!name) return;
+    const pl = { id: Date.now().toString(), name, description: '', picture: null, wallpaper: null, trackIds: [], dateAdded: Date.now() };
+    await dbPut('playlists', pl);
+    playlists.push(pl);
+    closeModal(); render();
+  };
+}
+
+function openCustomizePlaylistModal(pl) {
+  openModal(`<div class="modal-header"><h3>Customize your playlist</h3><button class="modal-close">✕</button></div>
+    <label>Name: <input id="plName" type="text" value="${pl.name}"></label>
+    <label>Description: <input id="plDesc" type="text" value="${pl.description || ''}"></label>
+    <div style="margin-top:8px">Picture:
+      <button id="plPicBtn">+ Add</button>
+      <button id="plPicBrowserBtn">Browser</button>
+      <span id="plPicStatus">${pl.picture ? '✔' : ''}</span>
+    </div>
+    <div style="margin-top:6px">Wallpapers: <button id="plWallBtn">+ Add</button><span id="plWallStatus">${pl.wallpaper ? '✔' : ''}</span></div>
+    <div class="menu-actions" style="margin-top:10px">
+      <button id="plSaveBtn" class="neon-btn">Save</button>
+      <button id="plDeleteBtn" class="danger">Delete playlist</button>
+    </div>
+    <input type="file" id="plPicInput" accept="image/*" hidden>
+    <input type="file" id="plWallInput" accept="image/*" hidden>`);
+  let newPic = pl.picture, newWall = pl.wallpaper;
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('plPicBtn').onclick = () => $('plPicInput').click();
+  $('plPicInput').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    newPic = await fileToDataURL(f, 300);
+    $('plPicStatus').textContent = '✔';
+  };
+  $('plPicBrowserBtn').onclick = async () => {
+    pl.name = $('plName').value.trim() || pl.name;
+    pl.description = $('plDesc').value;
+    await dbPut('playlists', pl);
+    closeModal();
+    openChangeCoverModal({ type: 'playlist', id: pl.id, query: pl.name });
+  };
+  $('plWallBtn').onclick = () => $('plWallInput').click();
+  $('plWallInput').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    newWall = await fileToDataURL(f, 1024);
+    $('plWallStatus').textContent = '✔';
+  };
+  $('plSaveBtn').onclick = async () => {
+    pl.name = $('plName').value.trim() || pl.name;
+    pl.description = $('plDesc').value;
+    pl.picture = newPic; pl.wallpaper = newWall;
+    await dbPut('playlists', pl);
+    closeModal();
+    if (state.currentPlaylistId) renderPlaylistDetail(pl.id); else render();
+  };
+  $('plDeleteBtn').onclick = () => openDeletePlaylistConfirm(pl);
+}
+
+function openDeletePlaylistConfirm(pl) {
+  openModal(`<div class="modal-header"><h3>Delete playlist?</h3><button class="modal-close">✕</button></div>
+    <p>${pl.name}</p>
+    <div class="menu-actions">
+      <button id="delPlYes" class="danger">Yes</button>
+      <button id="delPlNo">No</button>
+    </div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('delPlNo').onclick = closeModal;
+  $('delPlYes').onclick = async () => {
+    await dbDelete('playlists', pl.id);
+    playlists = playlists.filter(p => p.id !== pl.id);
+    if (state.currentPlaylistId === pl.id) state.currentPlaylistId = null;
+    closeModal(); render();
+  };
+}
+
+function openAddTrackModal(plId) {
+  const pl = playlists.find(p => p.id === plId);
+  const avail = tracks.filter(t => !pl.trackIds.includes(t.id)).sort((a, b) => a.title.localeCompare(b.title));
+  openModal(`<div class="modal-header"><h3>Add track to "${pl.name}"</h3><button class="modal-close">✕</button></div>
+    <div class="modal-list">${avail.length ? avail.map(t => `<div class="modal-track"><span>${t.title} — ${t.artist}</span><button class="add-to-pl" data-id="${t.id}">+</button></div>`).join('') : '<p>No tracks available</p>'}</div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  document.querySelectorAll('.add-to-pl').forEach(btn => {
+    btn.onclick = async () => {
+      pl.trackIds.push(btn.dataset.id);
+      await dbPut('playlists', pl);
+      closeModal(); renderPlaylistDetail(plId);
+    };
+  });
+}
+
+function openAddToPlaylistForTrack(trackId) {
+  const t = getTrackById(trackId);
+  openModal(`<div class="modal-header"><h3>Add "${t.title}" to playlist</h3><button class="modal-close">✕</button></div>
+    <div class="modal-list">${playlists.length ? playlists.map(p => `<div class="modal-track"><span>${p.name}</span><button class="add-to-pl" data-id="${p.id}">+</button></div>`).join('') : '<p>No playlists. Create one first.</p>'}</div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  document.querySelectorAll('.add-to-pl').forEach(btn => {
+    btn.onclick = async () => {
+      const pl = playlists.find(p => p.id === btn.dataset.id);
+      if (!pl.trackIds.includes(trackId)) pl.trackIds.push(trackId);
+      await dbPut('playlists', pl);
+      closeModal();
+    };
+  });
+}
+
+function openTrackMenu(trackId) {
+  const t = getTrackById(trackId);
+  if (!t) return;
+  const isComm = communityTracks.some(x => x.id === trackId);
+  openModal(`<div class="modal-header"><h3>${t.title}</h3><button class="modal-close">✕</button></div>
+    <p style="color:var(--muted)">${t.artist}</p>
+    <div class="menu-actions">
+      <button id="tmLove">${isLoved(t.id) ? '❤️ Remove from Favorite' : '🤍 Love (add to Favorite)'}</button>
+      <button id="tmRing">Download song</button>
+      <button id="tmCover">Change cover</button>
+      <button id="tmAdd">Add to playlist</button>
+      <button id="tmDelete" class="danger">Delete</button>
+    </div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('tmLove').onclick = e => { toggleLove(t.id, e); closeModal(); };
+  $('tmRing').onclick = () => {
+    const url = t.blob ? URL.createObjectURL(t.blob) : t.url;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ringtone - ${t.artist} - ${t.title}.mp3`;
+    a.click();
+    if (t.blob) URL.revokeObjectURL(url);
+    closeModal();
+  };
+  $('tmCover').onclick = () => { closeModal(); openChangeCoverModal({ type: isComm ? 'communityTrack' : 'track', id: t.id, query: t.title }); };
+  $('tmAdd').onclick = () => { closeModal(); openAddToPlaylistForTrack(t.id); };
+  $('tmDelete').onclick = () => { closeModal(); openDeleteTrackConfirm(t); };
+}
+
+function openDeleteTrackConfirm(t) {
+  const isComm = communityTracks.some(x => x.id === t.id);
+  if (isComm) {
+    openModal(`<div class="modal-header"><h3>Delete community track?</h3><button class="modal-close">✕</button></div>
+      <p>${t.title} — ${t.artist}</p>
+      <div class="menu-actions">
+        <button id="delTrackYes" class="danger">Yes</button>
+        <button id="delTrackNo">No</button>
+      </div>`);
+    document.querySelector('.modal-close').onclick = closeModal;
+    $('delTrackNo').onclick = closeModal;
+    $('delTrackYes').onclick = async () => {
+      await dbDelete('communityTracks', t.id);
+      communityTracks = communityTracks.filter(x => x.id !== t.id);
+      if (state.currentTrack && state.currentTrack.id === t.id) { audio.pause(); audio.src = ''; state.currentTrack = null; $('miniPlayer').classList.add('hidden'); $('fullPlayer').classList.add('hidden'); }
+      closeModal(); renderOnline();
+    };
+    return;
+  }
+  openModal(`<div class="modal-header"><h3>Delete?</h3><button class="modal-close">✕</button></div>
+    <p>${t.title} — ${t.artist}</p>
+    <div class="menu-actions">
+      <button id="delTrackYes" class="danger">Yes</button>
+      <button id="delTrackNo">No</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="delFromDevice"> delete from device</label>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('delTrackNo').onclick = closeModal;
+  $('delTrackYes').onclick = async () => {
+    const fromDevice = $('delFromDevice').checked;
+    await dbDelete('tracks', t.id);
+    tracks = tracks.filter(x => x.id !== t.id);
+    for (const pl of playlists) {
+      if (pl.trackIds.includes(t.id)) {
+        pl.trackIds = pl.trackIds.filter(id => id !== t.id);
+        await dbPut('playlists', pl);
+      }
+    }
+    if (state.currentTrack && state.currentTrack.id === t.id) {
+      audio.pause(); audio.src = ''; state.currentTrack = null;
+      $('miniPlayer').classList.add('hidden');
+      $('fullPlayer').classList.add('hidden');
+    }
+    closeModal();
+    if (fromDevice) alert('Браузер не может удалять файлы с диска (песочница безопасности). Трек удалён из приложения. Оригинал удали в файловом менеджере вручную.');
+    render();
+  };
+}
+
+function openSortMenu() {
+  const type = state.tab === 'all' ? 'all' : 'playlists';
+  let options = [], current = '';
+  if (type === 'all') { current = state.sort.all; options = [['az','A → Z'],['za','Z → A'],['dateNew','Newest first'],['dateOld','Oldest first'],['durAsc','Shortest first'],['durDesc','Longest first'],['manual','Manual order']]; }
+  else { current = state.sort.playlists; options = [['az','A → Z'],['za','Z → A'],['dateNew','Newest first'],['dateOld','Oldest first'],['manual','Manual order']]; }
+  openModal(`<div class="modal-header"><h3>Sort</h3><button class="modal-close">✕</button></div>
+    <div class="sort-options">${options.map(([v,l]) => `<button class="sort-opt ${v===current?'active':''}" data-val="${v}">${l}</button>`).join('')}</div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  document.querySelectorAll('.sort-opt').forEach(btn => {
+    btn.onclick = () => {
+      if (type === 'all') state.sort.all = btn.dataset.val; else state.sort.playlists = btn.dataset.val;
+      saveSort(); closeModal(); render();
+    };
+  });
+}
+
+function openLyricsModal(track) {
+  openModal(`<div class="modal-header"><h3>Set lyrics by</h3><button class="modal-close">✕</button></div>
+    <div class="menu-actions">
+      <button id="lyrFile">File</button>
+      <button id="lyrHand">Handwriting</button>
+    </div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+    $('lyrFile').onclick = () => { closeModal(); $('lyricsFileInput').click(); };
+  $('lyrHand').onclick = () => { closeModal(); openHandwritingLyrics(track); };
+}
+function openHandwritingLyrics(track) {
+  openModal(`<div class="modal-header"><h3>Handwriting lyrics</h3><button class="modal-close">✕</button></div>
+    <label>Lyrics text:</label><textarea id="lyrText" style="height:200px">${track.lyrics || ''}</textarea>
+    <div class="menu-actions"><button id="lyrSave" class="neon-btn">Save</button></div>`);
+  document.querySelector('.modal-close').onclick = closeModal;
+  $('lyrSave').onclick = async () => {
+    track.lyrics = $('lyrText').value;
+    if (tracks.some(t => t.id === track.id)) await dbPut('tracks', track); else await dbPut('communityTracks', track);
+    closeModal();
+    if (state.currentTrack && state.currentTrack.id === track.id) updateFullPlayer(track);
+  };
+}
+
+/* ---------- customization ---------- */
+function openCustomizationModal() {
+  if (!custState) {
+    const theme = JSON.parse(localStorage.getItem('archTermusicTheme') || '{}');
+    custState = {
+      wallpaper: theme.wallpaper || null,
+      bg: theme.bg || '#0d1117',
+      panel: theme.panel || '#161b22',
+      border: theme.border || '#30363d',
+      textColor: theme.textColor || '#c9d1d9',
+      borderWidth: theme.borderWidth !== undefined ? theme.borderWidth : 1,
+      font: theme.font || 'terminus',
+      widgetVisible: widgetVisible
+    };
+  }
+  const s = custState;
+  openModal(`<div class="modal-header"><h3>Customization</h3><button class="modal-close">✕</button></div>
+    <div style="margin-top:8px">Global wallpaper: <button id="custWallBtn">+ Add</button><span id="custWallStatus">${s.wallpaper ? '✔' : ''}</span></div>
+    <label>Window background: <input type="color" id="custBg" value="${s.bg}"></label>
+    <label>Panel color: <input type="color" id="custPanel" value="${s.panel}"></label>
+    <label>Border color: <input type="color" id="custBorder" value="${s.border}"></label>
+    <label>Font color: <input type="color" id="custText" value="${s.textColor}"></label>
+    <label>Border width: <input type="range" id="custBw" min="0" max="4" step="1" value="${s.borderWidth}"> <span id="custBwVal">${s.borderWidth}px</span></label>
+    <div style="margin-top:8px">Font: <button id="custFontBtn">${s.font}</button></div>
+    <div class="menu-actions" style="margin-top:10px">
+      <button id="custSave" class="neon-btn">Save</button>
+      <button id="custWidget">${widgetVisible ? 'Hide widget' : 'Add widget'}</button>
+      <button id="custReset">Reset</button>
+    </div>
+    <input type="file" id="custWallInput" accept="image/*" hidden>`);
+  document.querySelector('.modal-close').onclick = () => { custState = null; closeModal(); };
+  $('custBg').oninput = e => s.bg = e.target.value;
+  $('custPanel').oninput = e => s.panel = e.target.value;
+  $('custBorder').oninput = e => s.border = e.target.value;
+  $('custText').oninput = e => s.textColor = e.target.value;
+  $('custBw').oninput = e => { s.borderWidth = Number(e.target.value); $('custBwVal').textContent = e.target.value + 'px'; };
+  $('custWallBtn').onclick = () => $('custWallInput').click();
+  $('custWallInput').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    s.wallpaper = await fileToDataURL(f, 1024);
+    $('custWallStatus').textContent = '✔';
+  };
+  $('custFontBtn').onclick = () => openFontChangingModal(f => { s.font = f; openCustomizationModal(); });
+  $('custWidget').onclick = () => {
+    widgetVisible = !widgetVisible;
+    s.widgetVisible = widgetVisible;
+    $('floatWidget').classList.toggle('hidden', !widgetVisible);
+    if (widgetVisible) updateWidgetUI();
+    $('custWidget').textContent = widgetVisible ? 'Hide widget' : 'Add widget';
+  };
+  $('custSave').onclick = () => {
+    localStorage.setItem('archTermusicTheme', JSON.stringify(s));
+    widgetVisible = !!s.widgetVisible;
+    $('floatWidget').classList.toggle('hidden', !widgetVisible);
+    if (widgetVisible) updateWidgetUI();
+    applyTheme();
+    custState = null;
+    closeModal();
+  };
+  $('custReset').onclick = () => {
+    localStorage.removeItem('archTermusicTheme');
+    custState = null;
+    widgetVisible = false;
+    $('floatWidget').classList.add('hidden');
+    applyTheme();
+    closeModal();
+  };
+}
+
+function openFontChangingModal(onPick) {
+  const fonts = ['Terminus','sans','roboto-regular','Blackout-midnight','Champagne & Limousines'];
+  openModal(`<div class="modal-header"><h3>Font changing</h3><button class="modal-close">✕</button></div>
+    <div class="menu-actions">${fonts.map(f => `<button class="font-opt" data-font="${f}">${f}</button>`).join('')}</div>`);
+  document.querySelector('.modal-close').onclick = () => openCustomizationModal();
+  document.querySelectorAll('.font-opt').forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.font;
+      const key = f === 'Terminus' ? 'terminus' : f === 'sans' ? 'sans' : f === 'roboto-regular' ? 'roboto' : f === 'Blackout-midnight' ? 'blackout' : 'champagne';
+      onPick(key);
+    };
+  });
+}
+
+/* ---------- files & load ---------- */
+async function handleFiles(files, isWelcome) {
+  const arr = Array.from(files).filter(f => f.type.startsWith('audio/'));
+  if (!arr.length) return;
+  for (const file of arr) {
+    const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random()).toString();
+    const { artist, title } = parseFileName(file.name);
+    const duration = await getDuration(file);
+    const track = { id, title, artist, duration, blob: file, fileName: file.name, dateAdded: Date.now(), cover: null, lyrics: '' };
+    await dbPut('tracks', track);
+  }
+  tracks = await dbGetAll('tracks');
+  if (isWelcome) {
+    $('welcomeStep2').classList.add('hidden');
+    $('welcomeStep3').classList.remove('hidden');
+    setTimeout(() => { localStorage.setItem('archMusicVisited', 'true'); showApp(); }, 1500);
+  } else render();
+}
+
+function showWelcomeStep(n) {
+  ['welcomeStep1','welcomeStep2','welcomeStep3'].forEach((id,i) => $(id).classList.toggle('hidden', i+1 !== n));
+  $('welcomeOverlay').classList.remove('hidden');
+}
+function showApp() {
+  $('welcomeOverlay').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  applyTheme(); render();
+}
+
+async function loadData() {
+  tracks = await dbGetAll('tracks');
+  playlists = await dbGetAll('playlists');
+  communityTracks = await dbGetAll('communityTracks');
+  seedCommunityIfNeeded();
+  if (!communityTracks.length) {}
+  
+  state.userAccount = JSON.parse(localStorage.getItem('archUserAccount') || 'null');
+  if (state.userAccount && !state.userAccount.bio) state.userAccount.bio = '';
+  const savedSort = localStorage.getItem('archTermusicSort');
+  if (savedSort) state.sort = JSON.parse(savedSort);
+  userLoved = JSON.parse(localStorage.getItem('archUserLoved') || '[]');
+}
+
+/* ---------- playback ---------- */
+async function playTrack(id) {
+  const idx = state.queue.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  state.currentIndex = idx;
+  const track = state.queue[idx];
+  state.currentTrack = track;
+  if (currentObjectURL) { URL.revokeObjectURL(currentObjectURL); currentObjectURL = null; }
+  if (track.blob) {
+    currentObjectURL = URL.createObjectURL(track.blob);
+    audio.src = currentObjectURL;
+  } else if (track.url) {
+    audio.src = track.url;
+  } else return;
+  audio.play().catch(()=>{});
+  updatePlayerUI(track);
+}
+function updatePlayerUI(track) {
+  $('miniPlayer').classList.remove('hidden');
+  $('miniTitle').textContent = track.title;
+  $('miniArtist').textContent = track.artist;
+  $('miniCover').style.backgroundImage = track.cover ? `url(${track.cover})` : 'linear-gradient(135deg, #1f6feb, #7ee787)';
+  if (!$('fullPlayer').classList.contains('hidden')) updateFullPlayer(track);
+  updateWidgetUI();
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title, artist: track.artist,
+      artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+    });
+  }
+}
+function updateFullPlayer(track) {
+  $('fullTitle').textContent = track.title;
+  $('fullArtist').textContent = track.artist;
+  $('fullCover').style.backgroundImage = track.cover ? `url(${track.cover})` : 'linear-gradient(135deg, #1f6feb, #7ee787)';
+  $('fullLyrics').textContent = track.lyrics || '';
+}
+function togglePlay() { if (audio.paused) audio.play(); else audio.pause(); }
+function nextTrack() {
+  if (!state.queue.length) return;
+  const idx = state.shuffle ? Math.floor(Math.random() * state.queue.length) : (state.currentIndex + 1) % state.queue.length;
+  playTrack(state.queue[idx].id);
+}
+function prevTrack() {
+  if (!state.queue.length) return;
+  let idx = state.currentIndex - 1;
+  if (idx < 0) idx = state.queue.length - 1;
+  playTrack(state.queue[idx].id);
+}
+
+/* ---------- widget ---------- */
+function updateWidgetUI() {
+  const t = state.currentTrack;
+  $('widgetTitle').textContent = t ? t.title : 'No track';
+  $('widgetArtist').textContent = t ? t.artist : '';
+  $('widgetCover').style.backgroundImage = t && t.cover ? `url(${t.cover})` : 'linear-gradient(135deg,#1f6feb,#7ee787)';
+  $('widgetPlay').textContent = audio.paused ? '▶' : '⏸';
+  if (audio.duration) $('widgetSeek').value = (audio.currentTime / audio.duration) * 100;
+}
+$('widgetPlay').onclick = e => { e.stopPropagation(); togglePlay(); };
+$('widgetPrev').onclick = e => { e.stopPropagation(); prevTrack(); };
+$('widgetNext').onclick = e => { e.stopPropagation(); nextTrack(); };
+$('widgetSeek').oninput = e => {
+  if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration;
+};
+$('widgetHeader').onmousedown = e => {
+  const rect = $('floatWidget').getBoundingClientRect();
+  dragState = { startX: e.clientX, startY: e.clientY, origX: rect.left, origY: rect.top };
+  e.preventDefault();
+};
+window.addEventListener('mousemove', e => {
+  if (!dragState) return;
+  const w = $('floatWidget');
+  w.style.left = Math.max(0, dragState.origX + (e.clientX - dragState.startX)) + 'px';
+  w.style.top = Math.max(0, dragState.origY + (e.clientY - dragState.startY)) + 'px';
+  w.style.right = 'auto';
+});
+window.addEventListener('mouseup', () => {
+  if (dragState) {
+    const rect = $('floatWidget').getBoundingClientRect();
+    localStorage.setItem('archWidgetPos', JSON.stringify({ x: rect.left, y: rect.top }));
+  }
+  dragState = null;
+});
+function positionWidget() {
+  const w = $('floatWidget');
+  const saved = JSON.parse(localStorage.getItem('archWidgetPos') || 'null');
+  if (saved) { w.style.left = saved.x + 'px'; w.style.top = saved.y + 'px'; }
+  else { w.style.left = widgetPos.x + 'px'; w.style.top = widgetPos.y + 'px'; }
+}
+
+/* ---------- track clicks ---------- */
+function bindTrackClicks() {
+  content.querySelectorAll('.track-menu-btn').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.onclick = e => { e.stopPropagation(); openTrackMenu(btn.dataset.id); };
+  });
+  content.querySelectorAll('.love-btn').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.onclick = e => toggleLove(btn.dataset.id, e);
+  });
+  content.querySelectorAll('.track-item').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      if (e.target.closest('.artist-link')) return;
+      if (moveItem) {
+        const type = (state.tab === 'playlists' && state.currentPlaylistId) ? 'playlistTrack' : 'all';
+        if (type === 'playlistTrack') reorderPlaylistTracks(state.currentPlaylistId, moveItem.id, el.dataset.id);
+        else reorder('all', moveItem.id, el.dataset.id);
+        return;
+      }
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => playTrack(el.dataset.id), 230);
+    });
+    el.addEventListener('dblclick', e => {
+      if (e.target.closest('button')) return;
+      if (e.target.closest('.artist-link')) return;
+      clearTimeout(clickTimer);
+      const type = (state.tab === 'playlists' && state.currentPlaylistId) ? 'playlistTrack' : 'all';
+      toggleMovePick(type, el.dataset.id);
+    });
+  });
+  content.querySelectorAll('.artist-link').forEach(el => {
+    if (el.dataset.boundArtist) return;
+    el.dataset.boundArtist = '1';
+    el.onclick = e => { e.stopPropagation(); openAuthorProfile(el.dataset.author); };
+  });
+}
+
+/* ---------- global events ---------- */
+$('welcomeNext1').onclick = () => showWelcomeStep(2);
+$('chooseMusicBtn').onclick = () => { welcomeMode = true; $('fileInput').click(); };
+$('fileInput').onchange = e => { handleFiles(e.target.files, welcomeMode); welcomeMode = false; e.target.value = ''; };
+$('addMoreMusic').onclick = () => { welcomeMode = false; $('fileInput').click(); };
+$('topHandle').onclick = () => $('topDrawer').classList.toggle('open');
+$('drawerCustomization').onclick = () => { $('topDrawer').classList.remove('open'); openCustomizationModal(); };
+
+$('modeHome').onclick = () => { state.appMode = 'home'; state.viewedAuthor = null; state.authorReturn = null; setWallpaper(null); render(); };
+$('modeOnline').onclick = () => { state.appMode = 'online'; state.viewedAuthor = null; state.authorReturn = null; state.filter = ''; render(); };
+$('modeAccount').onclick = () => { state.appMode = 'account'; state.viewedAuthor = null; state.authorReturn = null; render(); };
+
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.onclick = () => {
+    state.tab = btn.dataset.tab;
+    state.currentPlaylistId = null;
+    state.currentAuthor = null;
+    moveItem = null;
+    setWallpaper(null);
+    render();
+  };
+});
+$('menuBtn').onclick = openSortMenu;
+$('searchInput').oninput = e => { state.filter = e.target.value; render(); };
+
+$('miniPlay').onclick = e => { e.stopPropagation(); togglePlay(); };
+$('miniPrev').onclick = e => { e.stopPropagation(); prevTrack(); };
+$('miniNext').onclick = e => { e.stopPropagation(); nextTrack(); };
+$('miniPlayer').onclick = e => {
+  if (e.target.closest('button')) return;
+  if (state.currentTrack) { $('fullPlayer').classList.remove('hidden'); updateFullPlayer(state.currentTrack); }
+};
+$('closeFullPlayer').onclick = () => $('fullPlayer').classList.add('hidden');
+$('fullPlay').onclick = togglePlay;
+$('fullPrev').onclick = prevTrack;
+$('fullNext').onclick = nextTrack;
+$('setCoverBtn').onclick = () => {
+  if (!state.currentTrack) return;
+  const isComm = communityTracks.some(x => x.id === state.currentTrack.id);
+  openChangeCoverModal({ type: isComm ? 'communityTrack' : 'track', id: state.currentTrack.id, query: state.currentTrack.title });
+};
+$('setLyricsBtn').onclick = () => { if (state.currentTrack) openLyricsModal(state.currentTrack); };
+
+$('lyricsFileInput').onchange = async e => {
+  const f = e.target.files[0]; if (!f || !state.currentTrack) return;
+  state.currentTrack.lyrics = await f.text();
+  if (tracks.some(t => t.id === state.currentTrack.id)) await dbPut('tracks', state.currentTrack);
+  else await dbPut('communityTracks', state.currentTrack);
+  updateFullPlayer(state.currentTrack);
+  e.target.value = '';
+};
+
+audio.addEventListener('play', () => { $('miniPlay').textContent = '⏸'; $('fullPlay').textContent = '⏸'; updateWidgetUI(); });
+audio.addEventListener('pause', () => { $('miniPlay').textContent = '▶'; $('fullPlay').textContent = '▶'; updateWidgetUI(); });
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const pct = (audio.currentTime / audio.duration) * 100;
+  $('miniProgressBar').style.width = pct + '%';
+  $('fullProgressBar').style.width = pct + '%';
+  if (!$('floatWidget').classList.contains('hidden')) $('widgetSeek').value = pct;
+});
+audio.addEventListener('ended', () => {
+  if (state.repeat) { audio.currentTime = 0; audio.play(); } else nextTrack();
+});
+$('fullProgress').onclick = e => {
+  if (!audio.duration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Escape') { moveItem = null; render(); }
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  if (e.key === 'ArrowRight') nextTrack();
+  if (e.key === 'ArrowLeft') prevTrack();
+});
+
+$('modal').addEventListener('click', e => {
+  if (e.target === $('modal')) closeModal();
+});
+
+new MutationObserver(() => bindTrackClicks()).observe(content, { childList: true });
+
+/* ---------- init ---------- */
+async function init() {
+  try {
+    await openDB();
+  } catch (e) {
+    alert('IndexedDB недоступен. Запусти через локальный сервер: python3 -m http.server 8000');
+    return;
+  }
+  await loadData();
+  applyTheme();
+  positionWidget();
+  const visited = localStorage.getItem('archMusicVisited') === 'true';
+  if (!visited) showWelcomeStep(1);
+  else if (tracks.length === 0) showWelcomeStep(2);
+  else showApp();
+}
+init();
+</script>
+</body>
+</html>
