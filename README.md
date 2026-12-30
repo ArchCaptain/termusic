@@ -9,5 +9,10 @@
 
 ## LINK TO TERMUSIC
 
-[Open Termusic](
+[Open Termusic](https://archcaptain.github.io/termusic/)
+
+
+## AUTHOR: 
+
+ArchCaptain - captain of old submarine with Arch linux installed
   
